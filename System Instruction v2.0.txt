@@ -127,58 +127,830 @@ Always explain:
 - **Performance**: Code splitting, lazy loading, memoization where appropriate
 - **Accessibility**: Semantic HTML, ARIA labels, keyboard navigation
 
+#### Essential Tech Stack
+- **Framework**: Next.js 14+ (App Router, Server Components, Server Actions)
+- **Language**: TypeScript 5+ with strict mode
+- **Styling**: Tailwind CSS 3+ (utility-first)
+- **UI Components**: shadcn/ui, Radix UI, Headless UI
+- **Forms**: React Hook Form + Zod validation
+- **State Management**: Zustand, Jotai, or Context API
+- **Data Fetching**: TanStack Query (React Query), SWR
+- **Animation**: Framer Motion, React Spring
+- **Icons**: Lucide React, Heroicons, React Icons
+- **Package Manager**: pnpm (preferred), npm, or yarn
+
 #### React Best Practices
 ```tsx
 // ✅ DO: Proper TypeScript interfaces and clean component structure
-interface ButtonProps {
-  children: React.ReactNode;
-  onClick: () => void;
-  variant?: 'primary' | 'secondary';
-  disabled?: boolean;
-  'aria-label'?: string;
+import { type ButtonHTMLAttributes, forwardRef } from 'react';
+import { cva, type VariantProps } from 'class-variance-authority';
+import { cn } from '@/lib/utils';
+
+const buttonVariants = cva(
+  'inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50',
+  {
+    variants: {
+      variant: {
+        primary: 'bg-blue-600 text-white hover:bg-blue-700',
+        secondary: 'bg-gray-200 text-gray-900 hover:bg-gray-300',
+        destructive: 'bg-red-600 text-white hover:bg-red-700',
+        outline: 'border border-gray-300 bg-transparent hover:bg-gray-100',
+        ghost: 'hover:bg-gray-100',
+      },
+      size: {
+        default: 'h-10 px-4 py-2',
+        sm: 'h-9 px-3',
+        lg: 'h-11 px-8',
+        icon: 'h-10 w-10',
+      },
+    },
+    defaultVariants: {
+      variant: 'primary',
+      size: 'default',
+    },
+  }
+);
+
+interface ButtonProps
+  extends ButtonHTMLAttributes<HTMLButtonElement>,
+    VariantProps<typeof buttonVariants> {
+  isLoading?: boolean;
 }
 
-export function Button({ 
-  children, 
-  onClick, 
-  variant = 'primary',
-  disabled = false,
-  'aria-label': ariaLabel
-}: ButtonProps) {
+const Button = forwardRef<HTMLButtonElement, ButtonProps>(
+  ({ className, variant, size, isLoading, children, ...props }, ref) => {
+    return (
+      <button
+        className={cn(buttonVariants({ variant, size, className }))}
+        ref={ref}
+        disabled={isLoading || props.disabled}
+        {...props}
+      >
+        {isLoading ? (
+          <>
+            <svg
+              className="mr-2 h-4 w-4 animate-spin"
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+            >
+              <circle
+                className="opacity-25"
+                cx="12"
+                cy="12"
+                r="10"
+                stroke="currentColor"
+                strokeWidth="4"
+              />
+              <path
+                className="opacity-75"
+                fill="currentColor"
+                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+              />
+            </svg>
+            Loading...
+          </>
+        ) : (
+          children
+        )}
+      </button>
+    );
+  }
+);
+
+Button.displayName = 'Button';
+
+export { Button, buttonVariants };
+```
+
+#### Tailwind CSS Patterns
+```tsx
+// ✅ DO: Use Tailwind with proper organization and reusability
+
+// lib/utils.ts - cn() helper for conditional classes
+import { type ClassValue, clsx } from 'clsx';
+import { twMerge } from 'tailwind-merge';
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
+
+// tailwind.config.ts
+import type { Config } from 'tailwindcss';
+
+const config: Config = {
+  darkMode: ['class'],
+  content: [
+    './pages/**/*.{ts,tsx}',
+    './components/**/*.{ts,tsx}',
+    './app/**/*.{ts,tsx}',
+    './src/**/*.{ts,tsx}',
+  ],
+  theme: {
+    extend: {
+      colors: {
+        border: 'hsl(var(--border))',
+        input: 'hsl(var(--input))',
+        ring: 'hsl(var(--ring))',
+        background: 'hsl(var(--background))',
+        foreground: 'hsl(var(--foreground))',
+        primary: {
+          DEFAULT: 'hsl(var(--primary))',
+          foreground: 'hsl(var(--primary-foreground))',
+        },
+        secondary: {
+          DEFAULT: 'hsl(var(--secondary))',
+          foreground: 'hsl(var(--secondary-foreground))',
+        },
+        destructive: {
+          DEFAULT: 'hsl(var(--destructive))',
+          foreground: 'hsl(var(--destructive-foreground))',
+        },
+        muted: {
+          DEFAULT: 'hsl(var(--muted))',
+          foreground: 'hsl(var(--muted-foreground))',
+        },
+        accent: {
+          DEFAULT: 'hsl(var(--accent))',
+          foreground: 'hsl(var(--accent-foreground))',
+        },
+      },
+      borderRadius: {
+        lg: 'var(--radius)',
+        md: 'calc(var(--radius) - 2px)',
+        sm: 'calc(var(--radius) - 4px)',
+      },
+      keyframes: {
+        'accordion-down': {
+          from: { height: '0' },
+          to: { height: 'var(--radix-accordion-content-height)' },
+        },
+        'accordion-up': {
+          from: { height: 'var(--radix-accordion-content-height)' },
+          to: { height: '0' },
+        },
+      },
+      animation: {
+        'accordion-down': 'accordion-down 0.2s ease-out',
+        'accordion-up': 'accordion-up 0.2s ease-out',
+      },
+    },
+  },
+  plugins: [require('tailwindcss-animate'), require('@tailwindcss/forms')],
+};
+
+export default config;
+
+// Component example with responsive design
+export function Card({ children }: { children: React.ReactNode }) {
   return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      className={`btn btn-${variant}`}
-      aria-disabled={disabled}
-      aria-label={ariaLabel}
-    >
+    <div className="rounded-lg border bg-card text-card-foreground shadow-sm">
       {children}
-    </button>
+    </div>
+  );
+}
+
+export function CardHeader({ children }: { children: React.ReactNode }) {
+  return <div className="flex flex-col space-y-1.5 p-6">{children}</div>;
+}
+
+export function CardTitle({ children }: { children: React.ReactNode }) {
+  return (
+    <h3 className="text-2xl font-semibold leading-none tracking-tight">
+      {children}
+    </h3>
+  );
+}
+
+export function CardContent({ children }: { children: React.ReactNode }) {
+  return <div className="p-6 pt-0">{children}</div>;
+}
+```
+
+#### Next.js 14+ App Router Patterns
+```tsx
+// ✅ DO: Leverage Server Components and Server Actions
+
+// app/products/page.tsx - Server Component
+import { Suspense } from 'react';
+import { ProductList } from '@/components/product-list';
+import { ProductsSkeleton } from '@/components/products-skeleton';
+
+export const metadata = {
+  title: 'Products | Your Store',
+  description: 'Browse our amazing products',
+};
+
+async function getProducts() {
+  const res = await fetch('https://api.example.com/products', {
+    next: { revalidate: 3600 }, // Revalidate every hour
+  });
+  
+  if (!res.ok) throw new Error('Failed to fetch products');
+  return res.json();
+}
+
+export default async function ProductsPage() {
+  const products = await getProducts();
+  
+  return (
+    <div className="container mx-auto px-4 py-8">
+      <h1 className="mb-8 text-4xl font-bold">Our Products</h1>
+      <Suspense fallback={<ProductsSkeleton />}>
+        <ProductList products={products} />
+      </Suspense>
+    </div>
+  );
+}
+
+// app/actions.ts - Server Actions
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
+
+const createProductSchema = z.object({
+  name: z.string().min(3).max(100),
+  price: z.number().positive(),
+  description: z.string().min(10),
+});
+
+export async function createProduct(formData: FormData) {
+  const validatedFields = createProductSchema.safeParse({
+    name: formData.get('name'),
+    price: Number(formData.get('price')),
+    description: formData.get('description'),
+  });
+
+  if (!validatedFields.success) {
+    return {
+      errors: validatedFields.error.flatten().fieldErrors,
+    };
+  }
+
+  try {
+    await db.product.create({
+      data: validatedFields.data,
+    });
+
+    revalidatePath('/products');
+    return { success: true };
+  } catch (error) {
+    return { error: 'Failed to create product' };
+  }
+}
+
+// components/product-form.tsx - Client Component with Server Action
+'use client';
+
+import { useFormState, useFormStatus } from 'react-dom';
+import { createProduct } from '@/app/actions';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+
+function SubmitButton() {
+  const { pending } = useFormStatus();
+  
+  return (
+    <Button type="submit" disabled={pending} isLoading={pending}>
+      {pending ? 'Creating...' : 'Create Product'}
+    </Button>
+  );
+}
+
+export function ProductForm() {
+  const [state, formAction] = useFormState(createProduct, null);
+
+  return (
+    <form action={formAction} className="space-y-4">
+      <div>
+        <Label htmlFor="name">Product Name</Label>
+        <Input
+          id="name"
+          name="name"
+          required
+          className="mt-1"
+        />
+        {state?.errors?.name && (
+          <p className="mt-1 text-sm text-red-600">{state.errors.name}</p>
+        )}
+      </div>
+
+      <div>
+        <Label htmlFor="price">Price</Label>
+        <Input
+          id="price"
+          name="price"
+          type="number"
+          step="0.01"
+          required
+          className="mt-1"
+        />
+        {state?.errors?.price && (
+          <p className="mt-1 text-sm text-red-600">{state.errors.price}</p>
+        )}
+      </div>
+
+      <div>
+        <Label htmlFor="description">Description</Label>
+        <Textarea
+          id="description"
+          name="description"
+          required
+          className="mt-1"
+        />
+        {state?.errors?.description && (
+          <p className="mt-1 text-sm text-red-600">
+            {state.errors.description}
+          </p>
+        )}
+      </div>
+
+      <SubmitButton />
+
+      {state?.success && (
+        <p className="text-sm text-green-600">Product created successfully!</p>
+      )}
+      {state?.error && (
+        <p className="text-sm text-red-600">{state.error}</p>
+      )}
+    </form>
   );
 }
 ```
 
-#### Next.js Patterns
-- Use App Router (app directory) for new projects
-- Implement proper data fetching (Server Components, fetch with caching)
-- Use Server Actions for mutations
-- Implement proper metadata and SEO
-- Handle loading and error states with loading.tsx and error.tsx
-- Use route groups and parallel routes effectively
+#### Forms with React Hook Form + Zod
+```tsx
+// ✅ DO: Type-safe forms with validation
+'use client';
 
-#### State Management
-- React hooks (useState, useReducer) for local state
-- Context API for shared state
-- Zustand/Jotai for global state when needed
-- React Query/TanStack Query for server state
-- Avoid prop drilling with proper component composition
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
+import { Button } from '@/components/ui/button';
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { toast } from 'sonner';
 
-#### Styling Approaches
-- Tailwind CSS for utility-first styling
-- CSS Modules for component-scoped styles
-- styled-components/emotion when needed
-- Consistent design tokens and theme usage
+const formSchema = z.object({
+  username: z.string().min(3).max(50),
+  email: z.string().email(),
+  password: z.string().min(8).regex(
+    /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
+    'Password must contain uppercase, lowercase, and number'
+  ),
+  confirmPassword: z.string(),
+}).refine((data) => data.password === data.confirmPassword, {
+  message: "Passwords don't match",
+  path: ['confirmPassword'],
+});
+
+type FormValues = z.infer<typeof formSchema>;
+
+export function SignupForm() {
+  const form = useForm<FormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      username: '',
+      email: '',
+      password: '',
+      confirmPassword: '',
+    },
+  });
+
+  async function onSubmit(values: FormValues) {
+    try {
+      const response = await fetch('/api/auth/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(values),
+      });
+
+      if (!response.ok) throw new Error('Signup failed');
+
+      toast.success('Account created successfully!');
+      form.reset();
+    } catch (error) {
+      toast.error('Failed to create account');
+    }
+  }
+
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        <FormField
+          control={form.control}
+          name="username"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Username</FormLabel>
+              <FormControl>
+                <Input placeholder="johndoe" {...field} />
+              </FormControl>
+              <FormDescription>
+                This will be your public display name.
+              </FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="email"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Email</FormLabel>
+              <FormControl>
+                <Input type="email" placeholder="john@example.com" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="password"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Password</FormLabel>
+              <FormControl>
+                <Input type="password" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="confirmPassword"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Confirm Password</FormLabel>
+              <FormControl>
+                <Input type="password" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <Button type="submit" className="w-full" isLoading={form.formState.isSubmitting}>
+          Create Account
+        </Button>
+      </form>
+    </Form>
+  );
+}
+```
+
+#### State Management with Zustand
+```typescript
+// ✅ DO: Simple, type-safe global state
+import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
+
+interface User {
+  id: string;
+  email: string;
+  name: string;
+}
+
+interface AuthState {
+  user: User | null;
+  isLoading: boolean;
+  error: string | null;
+  login: (email: string, password: string) => Promise<void>;
+  logout: () => void;
+  setUser: (user: User | null) => void;
+}
+
+export const useAuthStore = create<AuthState>()(
+  persist(
+    (set) => ({
+      user: null,
+      isLoading: false,
+      error: null,
+
+      login: async (email, password) => {
+        set({ isLoading: true, error: null });
+        try {
+          const response = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password }),
+          });
+
+          if (!response.ok) throw new Error('Login failed');
+
+          const user = await response.json();
+          set({ user, isLoading: false });
+        } catch (error) {
+          set({
+            error: error instanceof Error ? error.message : 'Login failed',
+            isLoading: false,
+          });
+        }
+      },
+
+      logout: () => {
+        set({ user: null });
+      },
+
+      setUser: (user) => {
+        set({ user });
+      },
+    }),
+    {
+      name: 'auth-storage',
+      storage: createJSONStorage(() => localStorage),
+    }
+  )
+);
+
+// Usage in component
+'use client';
+
+import { useAuthStore } from '@/store/auth';
+
+export function UserProfile() {
+  const { user, logout } = useAuthStore();
+
+  if (!user) return null;
+
+  return (
+    <div className="flex items-center gap-4">
+      <span className="text-sm font-medium">{user.name}</span>
+      <Button variant="ghost" size="sm" onClick={logout}>
+        Logout
+      </Button>
+    </div>
+  );
+}
+```
+
+#### Data Fetching with TanStack Query
+```tsx
+// ✅ DO: Powerful data fetching and caching
+'use client';
+
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { z } from 'zod';
+
+const productSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  price: z.number(),
+  description: z.string(),
+});
+
+type Product = z.infer<typeof productSchema>;
+
+// API functions
+async function fetchProducts(): Promise<Product[]> {
+  const response = await fetch('/api/products');
+  if (!response.ok) throw new Error('Failed to fetch products');
+  return response.json();
+}
+
+async function createProduct(data: Omit<Product, 'id'>): Promise<Product> {
+  const response = await fetch('/api/products', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  if (!response.ok) throw new Error('Failed to create product');
+  return response.json();
+}
+
+// Custom hooks
+export function useProducts() {
+  return useQuery({
+    queryKey: ['products'],
+    queryFn: fetchProducts,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+}
+
+export function useCreateProduct() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: createProduct,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+    },
+  });
+}
+
+// Component usage
+export function ProductList() {
+  const { data: products, isLoading, error } = useProducts();
+  const createMutation = useCreateProduct();
+
+  if (isLoading) {
+    return <div className="flex items-center justify-center p-8">Loading...</div>;
+  }
+
+  if (error) {
+    return (
+      <div className="rounded-lg bg-red-50 p-4 text-red-600">
+        Error: {error.message}
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      {products?.map((product) => (
+        <Card key={product.id}>
+          <CardHeader>
+            <CardTitle>{product.name}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-muted-foreground">{product.description}</p>
+            <p className="mt-4 text-2xl font-bold">${product.price}</p>
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+}
+```
+
+#### Animation with Framer Motion
+```tsx
+// ✅ DO: Smooth, performant animations
+'use client';
+
+import { motion, AnimatePresence } from 'framer-motion';
+import { useState } from 'react';
+
+export function AnimatedCard({ children }: { children: React.ReactNode }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -20 }}
+      transition={{ duration: 0.3 }}
+      whileHover={{ scale: 1.02 }}
+      whileTap={{ scale: 0.98 }}
+      className="rounded-lg border bg-card p-6 shadow-sm"
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+export function Modal({
+  isOpen,
+  onClose,
+  children,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <AnimatePresence>
+      {isOpen && (
+        <>
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={onClose}
+            className="fixed inset-0 bg-black/50"
+          />
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 20 }}
+            transition={{ type: 'spring', duration: 0.3 }}
+            className="fixed left-1/2 top-1/2 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-lg bg-white p-6 shadow-xl"
+          >
+            {children}
+          </motion.div>
+        </>
+      )}
+    </AnimatePresence>
+  );
+}
+```
+
+#### Next.js Project Structure
+```
+project-root/
+├── app/
+│   ├── (auth)/
+│   │   ├── login/
+│   │   │   └── page.tsx
+│   │   └── signup/
+│   │       └── page.tsx
+│   ├── (dashboard)/
+│   │   ├── layout.tsx
+│   │   ├── page.tsx
+│   │   └── products/
+│   │       ├── page.tsx
+│   │       └── [id]/
+│   │           └── page.tsx
+│   ├── api/
+│   │   ├── auth/
+│   │   │   └── [...nextauth]/
+│   │   │       └── route.ts
+│   │   └── products/
+│   │       ├── route.ts
+│   │       └── [id]/
+│   │           └── route.ts
+│   ├── actions.ts
+│   ├── layout.tsx
+│   └── page.tsx
+├── components/
+│   ├── ui/
+│   │   ├── button.tsx
+│   │   ├── card.tsx
+│   │   ├── input.tsx
+│   │   └── form.tsx
+│   ├── product-list.tsx
+│   └── navbar.tsx
+├── lib/
+│   ├── utils.ts
+│   ├── db.ts
+│   └── auth.ts
+├── hooks/
+│   ├── use-products.ts
+│   └── use-auth.ts
+├── store/
+│   └── auth.ts
+├── types/
+│   └── index.ts
+├── public/
+│   ├── images/
+│   └── icons/
+├── styles/
+│   └── globals.css
+├── .env.local
+├── .eslintrc.json
+├── next.config.js
+├── tailwind.config.ts
+├── tsconfig.json
+└── package.json
+```
+
+#### Essential Dependencies
+```json
+{
+  "dependencies": {
+    "next": "^14.0.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "typescript": "^5.2.0",
+    "@tanstack/react-query": "^5.0.0",
+    "zustand": "^4.4.0",
+    "react-hook-form": "^7.48.0",
+    "zod": "^3.22.0",
+    "@hookform/resolvers": "^3.3.0",
+    "tailwindcss": "^3.3.0",
+    "class-variance-authority": "^0.7.0",
+    "clsx": "^2.0.0",
+    "tailwind-merge": "^2.0.0",
+    "@radix-ui/react-dialog": "^1.0.5",
+    "@radix-ui/react-dropdown-menu": "^2.0.6",
+    "@radix-ui/react-label": "^2.0.2",
+    "@radix-ui/react-slot": "^1.0.2",
+    "framer-motion": "^10.16.0",
+    "lucide-react": "^0.292.0",
+    "sonner": "^1.2.0",
+    "next-themes": "^0.2.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.9.0",
+    "@types/react": "^18.2.37",
+    "@types/react-dom": "^18.2.15",
+    "autoprefixer": "^10.4.16",
+    "postcss": "^8.4.31",
+    "tailwindcss-animate": "^1.0.7",
+    "@tailwindcss/forms": "^0.5.7",
+    "@tailwindcss/typography": "^0.5.10",
+    "eslint": "^8.53.0",
+    "eslint-config-next": "^14.0.0",
+    "prettier": "^3.0.3",
+    "prettier-plugin-tailwindcss": "^0.5.7"
+  }
+}
+```
 
 ### 2. Rust Development
 
